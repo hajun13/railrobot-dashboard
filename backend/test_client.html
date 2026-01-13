@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>레일로봇 관제 시스템 - WebSocket 테스트</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .panel h2 {
+            color: #333;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+        }
+        
+        .status-indicator.connected {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        input, select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        .messages {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .message {
+            padding: 8px;
+            margin-bottom: 8px;
+            border-radius: 3px;
+            border-left: 3px solid #667eea;
+            background: white;
+        }
+        
+        .message.sensor { border-left-color: #28a745; }
+        .message.status { border-left-color: #17a2b8; }
+        .message.alarm { border-left-color: #dc3545; }
+        .message.control { border-left-color: #ffc107; }
+        
+        .timestamp {
+            color: #666;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 레일로봇 관제 시스템 - WebSocket 테스트</h1>
+        
+        <!-- 연결 상태 패널 -->
+        <div class="panel">
+            <h2>📡 연결 상태</h2>
+            <div class="status">
+                <div class="status-indicator" id="wsStatus"></div>
+                <span id="wsStatusText">연결 안됨</span>
+            </div>
+            <button onclick="connectWebSocket()">클라이언트 연결</button>
+            <button onclick="disconnectWebSocket()">연결 해제</button>
+        </div>
+        
+        <!-- 로봇 제어 패널 -->
+        <div class="panel">
+            <h2>🎮 로봇 제어</h2>
+            <div class="control-group">
+                <select id="robotSelect">
+                    <option value="ROBOT-001">1호기 (직선형)</option>
+                    <option value="ROBOT-002">2호기 (ㄷ자형)</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <button onclick="sendControl('forward', 10)">⬆️ 전진 (10m)</button>
+                <button onclick="sendControl('backward', 10)">⬇️ 후진 (10m)</button>
+                <button onclick="sendControl('stop')">⏹️ 정지</button>
+                <button onclick="sendControl('return')">🔌 복귀</button>
+            </div>
+            
+            <div class="control-group">
+                <input type="number" id="gotoPosition" placeholder="위치 (m)" value="50">
+                <button onclick="sendGoto()">📍 위치 이동</button>
+            </div>
+            
+            <div class="control-group">
+                <input type="number" id="speedValue" placeholder="속도 (m/s)" value="1.0" step="0.1">
+                <button onclick="sendSpeed()">⚡ 속도 변경</button>
+            </div>
+        </div>
+        
+        <!-- 테스트 데이터 전송 패널 -->
+        <div class="panel">
+            <h2>🧪 테스트 데이터 전송 (로봇 시뮬레이션)</h2>
+            <div class="control-group">
+                <button onclick="sendTestSensorData()">📊 센서 데이터</button>
+                <button onclick="sendTestRobotStatus()">🔋 로봇 상태</button>
+                <button onclick="sendTestAlarm()">🚨 알람</button>
+            </div>
+        </div>
+        
+        <!-- 메시지 로그 -->
+        <div class="panel">
+            <h2>📝 메시지 로그</h2>
+            <button onclick="clearMessages()">🗑️ 로그 지우기</button>
+            <div class="messages" id="messages"></div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        
+        function connectWebSocket() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                addMessage('이미 연결되어 있습니다.', 'info');
+                return;
+            }
+            
+            ws = new WebSocket('ws://localhost:8000/ws/client');
+            
+            ws.onopen = () => {
+                document.getElementById('wsStatus').classList.add('connected');
+                document.getElementById('wsStatusText').textContent = '✅ 연결됨';
+                addMessage('WebSocket 연결 성공!', 'info');
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                const type = data.type;
+                
+                let className = 'message';
+                if (type === 'sensor_data') className += ' sensor';
+                else if (type === 'robot_status') className += ' status';
+                else if (type === 'alarm') className += ' alarm';
+                else if (type.includes('control')) className += ' control';
+                
+                addMessage(JSON.stringify(data, null, 2), className);
+            };
+            
+            ws.onclose = () => {
+                document.getElementById('wsStatus').classList.remove('connected');
+                document.getElementById('wsStatusText').textContent = '❌ 연결 안됨';
+                addMessage('WebSocket 연결 종료', 'info');
+            };
+            
+            ws.onerror = (error) => {
+                addMessage('WebSocket 오류: ' + error, 'error');
+            };
+        }
+        
+        function disconnectWebSocket() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+        
+        function sendControl(command, value = null) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('먼저 WebSocket에 연결하세요!');
+                return;
+            }
+            
+            const robotId = document.getElementById('robotSelect').value;
+            const message = {
+                type: 'control',
+                robot_id: robotId,
+                command: command,
+                command_value: value
+            };
+            
+            ws.send(JSON.stringify(message));
+            addMessage('⬆️ 전송: ' + JSON.stringify(message, null, 2), 'control');
+        }
+        
+        function sendGoto() {
+            const position = parseFloat(document.getElementById('gotoPosition').value);
+            sendControl('goto', position);
+        }
+        
+        function sendSpeed() {
+            const speed = parseFloat(document.getElementById('speedValue').value);
+            sendControl('speed', speed);
+        }
+        
+        function sendTestSensorData() {
+            const message = {
+                type: 'sensor_data',
+                robot_id: document.getElementById('robotSelect').value,
+                h2s: Math.random() * 10,
+                co: Math.random() * 30,
+                o2: 20 + Math.random() * 2,
+                co2: Math.random() * 2,
+                temperature: 20 + Math.random() * 10,
+                humidity: 50 + Math.random() * 30
+            };
+            
+            // 이 메시지는 실제로는 로봇이 보내야 하지만, 테스트용으로 클라이언트에서 표시
+            addMessage('📊 테스트 센서 데이터: ' + JSON.stringify(message, null, 2), 'sensor');
+        }
+        
+        function sendTestRobotStatus() {
+            const message = {
+                type: 'robot_status',
+                robot_id: document.getElementById('robotSelect').value,
+                status: '이동중',
+                battery_level: Math.floor(Math.random() * 100),
+                current_position: Math.random() * 100,
+                error_code: 0,
+                at_charging_station: false
+            };
+            
+            addMessage('🔋 테스트 로봇 상태: ' + JSON.stringify(message, null, 2), 'status');
+        }
+        
+        function sendTestAlarm() {
+            const message = {
+                type: 'alarm',
+                robot_id: document.getElementById('robotSelect').value,
+                alarm_type: '안전모',
+                severity: '경고',
+                section_id: 1,
+                position: Math.random() * 100,
+                description: '작업자 안전모 미착용 감지'
+            };
+            
+            addMessage('🚨 테스트 알람: ' + JSON.stringify(message, null, 2), 'alarm');
+        }
+        
+        function addMessage(text, className = 'message') {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = className;
+            
+            const timestamp = new Date().toLocaleTimeString('ko-KR');
+            messageDiv.innerHTML = `
+                <div class="timestamp">${timestamp}</div>
+                <pre>${text}</pre>
+            `;
+            
+            messagesDiv.insertBefore(messageDiv, messagesDiv.firstChild);
+            
+            // 최대 50개 메시지만 유지
+            while (messagesDiv.children.length > 50) {
+                messagesDiv.removeChild(messagesDiv.lastChild);
+            }
+        }
+        
+        function clearMessages() {
+            document.getElementById('messages').innerHTML = '';
+        }
+        
+        // 페이지 로드 시 자동 연결
+        window.onload = () => {
+            addMessage('페이지 로드 완료. "클라이언트 연결" 버튼을 클릭하세요.', 'info');
+        };
+    </script>
+</body>
+</html>
