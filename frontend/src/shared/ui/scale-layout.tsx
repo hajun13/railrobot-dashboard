@@ -20,8 +20,7 @@ export default function ScaleLayout({ children }: { children: React.ReactNode })
       const heightRatio = currentHeight / targetHeight;
 
       // Use the smaller ratio to ensure "contain" fit
-      // Subtract a margins (0.95) to prevent cutoff by OS UI (dock/taskbar)
-      const newScale = Math.min(widthRatio, heightRatio) * 0.95;
+      const newScale = Math.min(widthRatio, heightRatio);
       
       setScale(newScale);
     };

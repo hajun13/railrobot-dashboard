@@ -3,7 +3,7 @@
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func, and_, delete
 from typing import Optional
 from datetime import datetime
 
@@ -13,7 +13,8 @@ from app.schemas.alarm import (
     AlarmResponse,
     AlarmList,
     AlarmConfirmRequest,
-    AlarmStats
+    AlarmStats,
+    DeleteAlarmsRequest
 )
 
 router = APIRouter()
@@ -162,6 +163,68 @@ async def confirm_alarm(
     await db.refresh(alarm)
     
     return alarm
+
+
+@router.delete("/{alarm_id}", status_code=200)
+async def delete_alarm(
+    alarm_id: int,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    알람 삭제
+    """
+    stmt = select(Alarm).where(Alarm.id == alarm_id)
+    result = await db.execute(stmt)
+    alarm = result.scalar_one_or_none()
+    
+    if not alarm:
+        raise HTTPException(status_code=404, detail=f"알람 {alarm_id}를 찾을 수 없습니다")
+    
+    await db.delete(alarm)
+    await db.commit()
+    return {"status": "ok", "message": "deleted"}
+
+
+@router.delete("/", status_code=200)
+async def delete_alarms(
+    ids: Optional[str] = Query(None, description="삭제할 알람 ID 목록 (콤마로 구분)"),
+    delete_all: bool = Query(False, description="전체 삭제 여부"),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    알람 일괄 삭제
+    """
+    if delete_all:
+        await db.execute(delete(Alarm))
+    elif ids:
+        try:
+            id_list = [int(i.strip()) for i in ids.split(',') if i.strip().isdigit()]
+            if id_list:
+                await db.execute(delete(Alarm).where(Alarm.id.in_(id_list)))
+        except ValueError:
+            raise HTTPException(status_code=400, detail="잘못된 ID 형식입니다")
+    
+    await db.commit()
+    return {"status": "ok", "message": "deleted"}
+
+
+@router.post("/delete", status_code=200)
+async def delete_alarms_post(
+    body: DeleteAlarmsRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    알람 일괄 삭제 (POST)
+    - URL 길이 제한을 피하기 위해 Body로 ID 목록을 받습니다.
+    """
+    if body.delete_all:
+        await db.execute(delete(Alarm))
+    elif body.ids:
+        await db.execute(delete(Alarm).where(Alarm.id.in_(body.ids)))
+    
+    await db.commit()
+    return {"status": "ok", "message": "deleted"}
+
 
 
 @router.get("/stats", response_model=AlarmStats)

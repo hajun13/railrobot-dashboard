@@ -193,13 +193,13 @@ class RobotSimulator:
                 await self.send_status()
                 
                 # 10% 확률로 테스트 알람 전송
-                if random.random() < 0.1:
-                    alarm_types = ["안전모", "화재", "LED"]
-                    severities = ["경고", "심각"]
-                    await self.send_alarm(
-                        random.choice(alarm_types),
-                        random.choice(severities)
-                    )
+                # if random.random() < 0.1:
+                #     alarm_types = ["안전모", "화재", "LED"]
+                #     severities = ["경고", "심각"]
+                #     await self.send_alarm(
+                #         random.choice(alarm_types),
+                #         random.choice(severities)
+                #     )
                 
                 await asyncio.sleep(5)  # 5초 대기
                 
