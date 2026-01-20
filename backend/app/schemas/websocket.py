@@ -184,6 +184,30 @@ class ConnectionStatusMessage(BaseModel):
         }
 
 
+
+# ============= PTZ 제어 메시지 =============
+class PTZControlMessage(BaseModel):
+    """PTZ 제어 메시지"""
+    type: str = "ptz_control"
+    robot_id: str
+    action: str = Field(..., description="pan/tilt/zoom/preset")
+    direction: str = Field(..., description="left/right/up/down/in/out/home/stop")
+    speed: Optional[int] = Field(default=5, ge=1, le=10, description="속도 (1-10)")
+    timestamp: Optional[str] = None
+
+    class Config:
+        json_schema_extra = {
+            "example": {
+                "type": "ptz_control",
+                "robot_id": "ROBOT-001",
+                "action": "pan",
+                "direction": "left",
+                "speed": 5,
+                "timestamp": "2026-01-06T10:30:00"
+            }
+        }
+
+
 # ============= 에러 메시지 =============
 class ErrorMessage(BaseModel):
     """에러 메시지"""

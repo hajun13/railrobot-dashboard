@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { getWebSocketManager } from '@/shared/services/websocket-manager';
-import type { WebSocketMessage, WSControlMessage } from '@/shared/types/api.types';
+import type { WebSocketMessage, WSControlMessage, WSPTZControlMessage } from '@/shared/types/api.types';
 
 interface UseWebSocketOptions {
   autoConnect?: boolean;
@@ -20,7 +20,7 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
   const wsManager = getWebSocketManager();
 
   // 메시지 전송 함수
-  const sendMessage = useCallback((message: WSControlMessage) => {
+  const sendMessage = useCallback((message: WSControlMessage | WSPTZControlMessage) => {
     wsManager.send(message);
   }, [wsManager]);
 

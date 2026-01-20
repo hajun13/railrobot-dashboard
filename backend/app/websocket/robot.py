@@ -20,6 +20,7 @@ from app.schemas.websocket import (
     RobotStatusMessage,
     AlarmMessage,
     ControlResponseMessage,
+    PTZControlMessage,
     ErrorMessage
 )
 
@@ -62,6 +63,9 @@ async def handle_robot_websocket(
                 
             elif message_type == "control_response":
                 await handle_control_response(data, robot_id, db)
+
+            elif message_type == "ptz_control":
+                await handle_ptz_control(data, robot_id, db)
                 
             else:
                 logger.warning(f"알 수 없는 메시지 타입: {message_type}")
@@ -218,3 +222,21 @@ async def handle_control_response(data: dict, robot_id: str, db: AsyncSession):
     except Exception as e:
         logger.error(f"제어 응답 처리 오류: {e}")
         await db.rollback()
+
+
+async def handle_ptz_control(data: dict, robot_id: str, db: AsyncSession):
+    """PTZ 제어 처리"""
+    try:
+        # 메시지 검증
+        ptz_msg = PTZControlMessage(**data)
+        
+        logger.info(f"PTZ 제어 명령: {robot_id} - {ptz_msg.action} {ptz_msg.direction} (속도: {ptz_msg.speed})")
+        
+        # 실제 로봇으로 명령 전송 로직이 여기에 들어갑니다.
+        # 현재는 시뮬레이션/더미 처리: 모든 클라이언트에게 브로드캐스트하여 UI에 반영
+        
+        ptz_msg.timestamp = datetime.now().isoformat()
+        await manager.broadcast_to_clients(ptz_msg.model_dump())
+        
+    except Exception as e:
+        logger.error(f"PTZ 제어 처리 오류: {e}")

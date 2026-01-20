@@ -1,6 +1,6 @@
 // WebSocket 연결 관리 및 실시간 데이터 수신
 
-import type { WebSocketMessage, WSControlMessage } from '@/shared/types/api.types';
+import type { WebSocketMessage, WSControlMessage, WSPTZControlMessage } from '@/shared/types/api.types';
 
 type MessageHandler = (message: WebSocketMessage) => void;
 type ConnectionHandler = (connected: boolean) => void;
@@ -61,7 +61,7 @@ class WebSocketManager {
   }
 
   // 메시지 전송
-  send(message: WSControlMessage): void {
+  send(message: WSControlMessage | WSPTZControlMessage): void {
     if (this.ws?.readyState === WebSocket.OPEN) {
       try {
         this.ws.send(JSON.stringify(message));

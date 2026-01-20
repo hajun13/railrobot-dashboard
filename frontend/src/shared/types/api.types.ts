@@ -63,6 +63,7 @@ export type WebSocketMessageType =
   | "robot_status"
   | "alarm"
   | "control"
+  | "ptz_control"
   | "connection"
   | "error";
 
@@ -109,6 +110,15 @@ export interface WSControlMessage {
   command_value?: number;
 }
 
+// WebSocket PTZ 제어 메시지
+export interface WSPTZControlMessage {
+  type: "ptz_control";
+  robot_id: string;
+  action: "pan" | "tilt" | "zoom" | "preset";
+  direction: "left" | "right" | "up" | "down" | "in" | "out" | "home" | "stop";
+  speed?: number;
+}
+
 // WebSocket 연결 메시지
 export interface WSConnectionMessage {
   type: "connection";
@@ -129,6 +139,7 @@ export type WebSocketMessage =
   | WSRobotStatusMessage
   | WSAlarmMessage
   | WSControlMessage
+  | WSPTZControlMessage
   | WSConnectionMessage
   | WSErrorMessage;
 

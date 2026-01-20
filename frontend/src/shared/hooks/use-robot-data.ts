@@ -171,6 +171,22 @@ export function useRobotData(robotId?: string) {
     });
   }, [sendMessage]);
 
+  // PTZ 제어 명령 전송
+  const sendPTZCommand = useCallback((
+    robotId: string,
+    action: "pan" | "tilt" | "zoom" | "preset",
+    direction: "left" | "right" | "up" | "down" | "in" | "out" | "home" | "stop",
+    speed: number = 5
+  ) => {
+    sendMessage({
+      type: 'ptz_control',
+      robot_id: robotId,
+      action,
+      direction,
+      speed,
+    });
+  }, [sendMessage]);
+
   // 초기 데이터 로드
   useEffect(() => {
     const loadInitialData = async () => {
@@ -211,5 +227,6 @@ export function useRobotData(robotId?: string) {
     loadAlarms,
     confirmAlarm,
     sendControlCommand,
+    sendPTZCommand,
   };
 }
